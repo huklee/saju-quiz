@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>생년월일 명단</title>
+    <meta name="description" content="/birthday에서 받은 생년월일 명단. 진행자 PIN이 필요합니다." />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://api.fontshare.com/v2/css?f[]=sentient@300,400&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400&family=Noto+Sans+KR:wght@400&family=Noto+Serif+KR:wght@300;400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="play.css" />
+    <style>
+      #app { max-width: 760px; }
+      .head { display: grid; gap: var(--space-2xs); }
+      .head p { margin: 0; }
+      .pinbox form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-xs); max-width: 360px; }
+      .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+      .bar .count { margin-right: auto; color: var(--color-ink); }
+      .wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th, td { text-align: left; padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); white-space: nowrap; }
+      th { font-size: var(--text-sm); font-weight: 400; color: var(--color-muted); }
+      td { color: var(--color-ink); }
+      td.sub { color: var(--color-muted); font-size: var(--text-sm); }
+      .empty { color: var(--color-muted); padding: var(--space-lg) 0; }
+      .unlock { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-xs); max-width: 420px; }
+      td.locked { color: var(--color-muted); }
+      .step { display: grid; gap: var(--space-xs); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+      .step h2 { margin: 0; font-family: var(--font-display); font-weight: var(--serif-small); font-size: var(--text-xl); color: var(--color-ink); }
+      .step textarea { width: 100%; box-sizing: border-box; padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: 2px; background: var(--color-card); color: var(--color-ink); font: inherit; font-size: 15px; line-height: 1.5; resize: vertical; font-variant-numeric: tabular-nums; }
+      .step textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+      .step .err { color: var(--color-error); }
+      .picks { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-sm); }
+      .picks label { display: inline-flex; align-items: center; gap: var(--space-2xs); color: var(--color-ink); cursor: pointer; }
+      .picks input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+      #presetView { display: grid; gap: var(--space-xs); }
+      #presetView h3 { margin: var(--space-xs) 0 0; font-size: var(--text-sm); font-weight: 400; color: var(--color-muted); }
+      #presetView ul { margin: 0; padding-left: 1.2em; color: var(--color-ink); }
+      #presetView td:not(:first-child) { white-space: normal; }
+      #resultText { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main id="app">
+      <header class="head">
+        <h1>생년월일 명단</h1>
+        <p class="note"><a href="birthday">/birthday</a>에서 받은 내용입니다. 생년월일은 암호화되어 있어 암호화 키를 넣어야 보여요.</p>
+      </header>
+      <section id="pinBox" class="pinbox" hidden>
+        <form id="pinForm">
+          <label class="visually-hidden" for="pin">진행자 PIN</label>
+          <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="진행자 PIN" required />
+          <button class="btn primary" type="submit">열기</button>
+        </form>
+        <p id="pinNote" class="note" role="status"></p>
+      </section>
+      <section id="list" hidden>
+        <div class="bar">
+          <span id="count" class="count"></span>
+          <button id="reload" class="btn" type="button">새로고침</button>
+          <button id="lock" class="btn" type="button">잠그기</button>
+        </div>
+        <form id="unlockForm" class="unlock">
+          <label class="visually-hidden" for="pass">암호화 키</label>
+          <input id="pass" type="password" autocomplete="off" placeholder="암호화 키" required />
+          <button class="btn primary" type="submit">생년월일 열기</button>
+        </form>
+        <p id="status" class="note" role="status"></p>
+        <div class="wrap">
+          <table>
+            <thead><tr><th>이름</th><th>생년월일</th><th>달력</th><th>태어난 시간</th><th>넣은 때</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p id="lockedHint" class="note">암호화 키로 열면 일괄 복사와 사주 결과 넣기가 나타나요.</p>
+        <section id="presetBox" class="step">
+          <h2>사주 프리셋</h2>
+          <p class="note">지금 슬라이드에 들어간 사주 결과(팀원 운세, 퀴즈, 조합, 팀 해석)를 이름 붙여 저장하고, 나중에 그대로 불러와요. 고르면 안에 든 내용이 아래에 보여요.</p>
+          <form id="presetSaveForm" class="unlock">
+            <label class="visually-hidden" for="presetName">프리셋 이름</label>
+            <input id="presetName" maxlength="30" autocomplete="off" placeholder="프리셋 이름 (예: 리허설 1차)" required />
+            <button class="btn" type="submit">지금 결과 저장</button>
+          </form>
+          <div class="bar">
+            <label for="presetPick">프리셋</label>
+            <select id="presetPick" class="btn"></select>
+            <button id="presetLoad" class="btn primary" type="button">슬라이드에 불러오기</button>
+            <button id="presetDel" class="btn" type="button">삭제</button>
+          </div>
+          <p id="presetNote" class="note" role="status"></p>
+          <div id="presetView"></div>
+        </section>
+        <section id="bulk" class="step" hidden>
+          <h2>생년월일 일괄 복사</h2>
+          <p class="note">체크한 사람만 명단, 사주 프롬프트, 템플릿, 슬라이드 적용에 들어가요 (최소 4명).</p>
+          <div class="bar">
+            <span id="pickCount" class="count"></span>
+            <button id="pickAll" class="btn" type="button">전체 선택</button>
+            <button id="pickNone" class="btn" type="button">전체 해제</button>
+          </div>
+          <div id="picks" class="picks"></div>
+          <textarea id="bulkText" readonly rows="6" aria-label="생년월일 명단"></textarea>
+          <div class="bar">
+            <button id="copyList" class="btn" type="button">명단 복사</button>
+            <button id="copyPrompt" class="btn primary" type="button">사주 프롬프트 복사</button>
+          </div>
+          <p id="bulkNote" class="note" role="status">사주 프롬프트에는 계산된 사주 원국과 오행 개수가 들어가요. Claude에 붙여 넣으면 결과 JSON을 줘요.</p>
+        </section>
+        <section id="apply" class="step" hidden>
+          <h2>사주 결과 넣기</h2>
+          <p class="note">팀원별로 채울 칸이 &lt;...&gt;로 들어 있어요. 직접 채우거나, 사주 프롬프트를 Claude에 넣고 받은 JSON으로 통째로 바꾸면 돼요.</p>
+          <textarea id="resultText" rows="16" spellcheck="false" aria-label="사주 결과 JSON"></textarea>
+          <p id="genState" class="note"></p>
+          <div class="bar">
+            <button id="genReset" class="btn" type="button" hidden>예시 데이터로 되돌리기</button>
+            <button id="reshuffle" class="btn" type="button" hidden title="사주 내용은 그대로 두고 퀴즈 문제 순서와 보기만 새로 뽑아요">사주 퀴즈만 다시 뽑기</button>
+            <button id="copyTemplate" class="btn" type="button">템플릿 복사</button>
+            <button id="resetTemplate" class="btn" type="button">템플릿으로 비우기</button>
+            <button id="applyBtn" class="btn primary" type="button">슬라이드에 적용</button>
+          </div>
+          <p id="genNote" class="note" role="status"></p>
+        </section>
+        <section id="memberBox" class="step" hidden>
+          <h2>사람별 운세 바꾸기</h2>
+          <p class="note">한 사람의 캐릭터·성향·2027 운세만 바꿔요. 사람을 고르면 지금 들어간 값이 JSON으로 나와요. 고쳐서 넣거나, 이 사람 프롬프트를 Claude에 넣고 받은 JSON으로 바꾸면 돼요. 이름·오행·사진, 퀴즈와 조합은 그대로예요.</p>
+          <div class="bar">
+            <label for="memberPick">사람</label>
+            <select id="memberPick" class="btn"></select>
+          </div>
+          <textarea id="memberText" rows="14" spellcheck="false" aria-label="한 사람 운세 JSON"></textarea>
+          <div class="bar">
+            <button id="memberReload" class="btn" type="button">지금 값 다시 불러오기</button>
+            <button id="copyMemberPrompt" class="btn" type="button">이 사람 프롬프트 복사</button>
+            <button id="applyMember" class="btn primary" type="button">이 사람만 적용</button>
+          </div>
+          <p id="memberNote" class="note" role="status"></p>
+        </section>
+        <section id="teamBox" class="step" hidden>
+          <h2>팀 오행 합계 해석</h2>
+          <p class="note">팀 전체 오행을 더한 값을 해석하는 프롬프트예요. Claude에 넣고 받은 JSON을 아래에 붙여 넣으면 '팀 오행 합계' 슬라이드에 들어가요. 사주 결과를 먼저 적용한 뒤에 넣어 주세요.</p>
+          <textarea id="teamText" rows="10" spellcheck="false" aria-label="팀 오행 해석 JSON"></textarea>
+          <div class="bar">
+            <button id="copyTeamPrompt" class="btn" type="button">팀 해석 프롬프트 복사</button>
+            <button id="applyTeam" class="btn primary" type="button">팀 해석 적용</button>
+          </div>
+          <p id="teamNote" class="note" role="status"></p>
+        </section>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const KEY_PIN = "quiz-host-pin";
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+        const ls = {
+          get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+          set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+        };
+        let pin = ls.get(KEY_PIN);
+        let people = [];
+
+        const show = (open) => {
+          $("pinBox").hidden = open;
+          $("list").hidden = !open;
+        };
+        const when = (t) => new Date(t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+        let raw = [];
+        let wrapped = null;
+        let unlocked = false;
+        const unb64 = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
+
+        // people left out of the prompt/apply, by index into people (everyone is in by default)
+        let off = new Set();
+        const picked = () => people.filter((_, i) => !off.has(i));
+        function showPicked() {
+          const list = unlocked ? picked() : [];
+          $("bulkText").value = list.map(bulkLine).join("\n");
+          $("pickCount").textContent = `${list.length}/${people.length}명 선택`;
+        }
+        // a new selection makes a new prompt and template; refill the template if it was untouched
+        function pickChanged() {
+          const untouched = $("resultText").value === shownTemplate;
+          made = teamMade = null;
+          showPicked();
+          if (picked().length < 4) return genNote("사주 결과를 넣으려면 최소 4명을 골라야 해요.", true);
+          genNote("");
+          if (untouched || !$("resultText").value.trim()) fillTemplate(true);
+        }
+        $("picks").addEventListener("change", (e) => {
+          const i = Number(e.target.dataset.i);
+          e.target.checked ? off.delete(i) : off.add(i);
+          pickChanged();
+        });
+        $("pickAll").addEventListener("click", () => {
+          off = new Set();
+          $("picks").querySelectorAll("input").forEach((c) => (c.checked = true));
+          pickChanged();
+        });
+        $("pickNone").addEventListener("click", () => {
+          off = new Set(people.map((_, i) => i));
+          $("picks").querySelectorAll("input").forEach((c) => (c.checked = false));
+          pickChanged();
+        });
+        const bulkLine = (p) => `${p.name} / ${p.birth} ${p.calendar} / ${p.time ?? "시간 모름"}`;
+        function render() {
+          $("count").textContent = `${raw.length}명`;
+          $("unlockForm").hidden = unlocked || !raw.length;
+          $("bulk").hidden = $("apply").hidden = $("teamBox").hidden = !unlocked;
+          $("memberBox").hidden = !unlocked || !applied;
+          $("lockedHint").hidden = unlocked || !raw.length;
+          $("picks").innerHTML = unlocked ? people.map((p, i) => `<label><input type="checkbox" data-i="${i}"${off.has(i) ? "" : " checked"} />${esc(p.name)}</label>`).join("") : "";
+          showPicked();
+          const list = unlocked ? people : raw;
+          $("rows").innerHTML = list.length
+            ? list
+                .map((p) =>
+                  unlocked
+                    ? `<tr><td>${esc(p.name)}</td><td>${esc(p.birth)}</td><td>${esc(p.calendar)}</td><td>${esc(p.time ?? "모름")}</td><td class="sub">${esc(when(p.at))}</td></tr>`
+                    : `<tr><td>${esc(p.name)}</td><td class="locked">암호화됨</td><td class="locked">·</td><td class="locked">·</td><td class="sub">${esc(when(p.at))}</td></tr>`,
+                )
+                .join("")
+            : `<tr><td class="empty" colspan="5">아직 아무도 넣지 않았어요.</td></tr>`;
+        }
+
+        async function load() {
+          if (!pin) return show(false);
+          $("status").textContent = "불러오는 중…";
+          let r;
+          try {
+            r = await fetch("api/birthday", { headers: { "x-host-pin": pin }, cache: "no-store" });
+          } catch {
+            $("status").textContent = "불러오지 못했어요. 새로고침을 눌러 주세요.";
+            return show(true);
+          }
+          if (r.status === 403 || r.status === 429) {
+            pin = null;
+            ls.set(KEY_PIN, null);
+            $("pinNote").textContent = r.status === 429 ? "PIN을 여러 번 틀려 15분 동안 잠겼어요." : "PIN이 맞지 않아요.";
+            return show(false);
+          }
+          if (!r.ok) {
+            $("status").textContent = `불러오지 못했어요 (${r.status}).`;
+            return show(true);
+          }
+          const j = await r.json();
+          raw = j.people;
+          wrapped = j.key;
+          unlocked = false;
+          people = [];
+          show(true);
+          $("status").textContent = "";
+          render();
+          loadPresets();
+        }
+
+        // ---- presets: save / browse / load the applied saju data ----
+        const presetNote = (msg, err) => {
+          $("presetNote").textContent = msg;
+          $("presetNote").classList.toggle("err", !!err);
+        };
+        const presetPost = (preset, name) => sajuPost({ preset, name }, false);
+        const ELS = ["목", "화", "토", "금", "수"];
+        const strong = (el = {}) => {
+          const max = Math.max(...ELS.map((k) => el[k] ?? 0));
+          return ELS.filter((k) => (el[k] ?? 0) === max).join("·");
+        };
+        function renderPreset(d) {
+          const nameOf = Object.fromEntries(d.members.map((m) => [m.id, m.name]));
+          const rows = d.members
+            .map((m) => `<tr><td>${esc(m.name)}</td><td>${esc(m.character)}</td><td>${esc(m.title)}</td><td>${esc(strong(m.elements))}</td><td class="sub">${esc((m.keywords ?? []).join(", "))}</td></tr>`)
+            .join("");
+          const quiz = d.quiz ? `연습 ${esc(nameOf[d.quiz.practice] ?? "")} / 본 게임 ${d.quiz.main.map((id) => esc(nameOf[id] ?? id)).join(", ")}` : "없음";
+          const combos = (d.combos ?? []).map((c) => `<li>${esc(c.title)}: ${c.members.map((id) => esc(nameOf[id] ?? id)).join(" + ")} (${esc(c.synergy)}%)</li>`).join("");
+          $("presetView").innerHTML = `
+            <p class="note">${d.members.length}명 · 저장 ${esc(when(d.presetAt ?? d.at))}${d.team ? " · 팀 해석 있음" : ""}</p>
+            <div class="wrap"><table><thead><tr><th>이름</th><th>캐릭터</th><th>칭호</th><th>센 오행</th><th>키워드</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <h3>퀴즈 순서</h3><p class="note">${quiz}</p>
+            <h3>베스트 조합</h3>${combos ? `<ul>${combos}</ul>` : `<p class="note">없음</p>`}`;
+        }
+        async function showPreset() {
+          const name = $("presetPick").value;
+          $("presetView").innerHTML = "";
+          if (!name) return;
+          try {
+            renderPreset(await presetPost("show", name));
+          } catch (e) {
+            presetNote(e.message, true);
+          }
+        }
+        async function loadPresets(pick) {
+          try {
+            const { names } = await presetPost("list");
+            const keep = pick ?? $("presetPick").value;
+            $("presetPick").innerHTML = names.length ? names.map((n) => `<option>${esc(n)}</option>`).join("") : `<option value="">저장된 프리셋 없음</option>`;
+            if (names.includes(keep)) $("presetPick").value = keep;
+            $("presetLoad").disabled = $("presetDel").disabled = !names.length;
+            showPreset();
+          } catch (e) {
+            presetNote(e.message, true);
+          }
+        }
+        $("presetPick").addEventListener("change", () => {
+          presetNote("");
+          showPreset();
+        });
+        $("presetSaveForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const name = $("presetName").value.trim();
+          try {
+            await presetPost("save", name);
+            $("presetName").value = "";
+            presetNote(`'${name}'으로 저장했어요.`);
+            loadPresets(name);
+          } catch (err) {
+            presetNote(err.message, true);
+          }
+        });
+        $("presetLoad").addEventListener("click", async () => {
+          const name = $("presetPick").value;
+          if (!arm($("presetLoad"), "슬라이드에 불러오기", "한 번 더 누르면 지금 슬라이드를 바꿔요")) return;
+          try {
+            const j = await presetPost("load", name);
+            presetNote(`'${name}' ${j.count}명 사주를 슬라이드에 넣었어요. 슬라이드를 새로고침하면 반영돼요.`);
+            genState();
+          } catch (e) {
+            presetNote(e.message, true);
+          }
+        });
+        $("presetDel").addEventListener("click", async () => {
+          const name = $("presetPick").value;
+          if (!arm($("presetDel"), "삭제", "한 번 더 누르면 지워요")) return;
+          try {
+            await presetPost("delete", name);
+            presetNote(`'${name}'을 지웠어요.`);
+            loadPresets();
+          } catch (e) {
+            presetNote(e.message, true);
+          }
+        });
+
+        // passphrase -> PBKDF2 -> AES-GCM unwraps the RSA private key, which opens each entry
+        async function unlock(pass) {
+          if (!wrapped) throw new Error("nokey");
+          const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+          const aes = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: unb64(wrapped.salt), iterations: wrapped.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+          let pkcs8;
+          try {
+            pkcs8 = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(wrapped.iv) }, aes, unb64(wrapped.data));
+          } catch {
+            throw new Error("wrong");
+          }
+          const priv = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
+          const out = [];
+          let bad = 0;
+          for (const r of raw) {
+            try {
+              const e = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "RSA-OAEP" }, priv, unb64(r.box))));
+              out.push({ name: r.name, birth: e.b, calendar: e.c === "음력" ? "음력" : "양력", time: e.h || null, at: r.at });
+            } catch {
+              bad++;
+            }
+          }
+          return { out, bad };
+        }
+
+        $("unlockForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          $("status").textContent = "여는 중…";
+          try {
+            const { out, bad } = await unlock($("pass").value);
+            people = out;
+            off = new Set();
+            unlocked = true;
+            made = null;
+            if (people.length >= 4) fillTemplate(false);
+            else genNote("사주 결과를 넣으려면 최소 4명이 있어야 해요.", true);
+            $("pass").value = "";
+            $("status").textContent = bad ? `열 수 없는 항목 ${bad}건은 뺐어요.` : "";
+            render();
+          } catch (err) {
+            $("status").textContent = err.message === "wrong" ? "암호화 키가 맞지 않아요." : err.message === "nokey" ? "서버에 암호화 키가 아직 등록되지 않았어요." : "열지 못했어요.";
+          }
+        });
+
+        $("pinForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          pin = $("pin").value.trim();
+          $("pin").value = "";
+          $("pinNote").textContent = "";
+          ls.set(KEY_PIN, pin);
+          load();
+        });
+        $("reload").addEventListener("click", load);
+        $("lock").addEventListener("click", () => {
+          pin = null;
+          ls.set(KEY_PIN, null);
+          people = [];
+          raw = [];
+          unlocked = false;
+          $("rows").innerHTML = "";
+          show(false);
+        });
+        const copyText = async (text, note) => {
+          try {
+            await navigator.clipboard.writeText(text);
+            $("bulkNote").textContent = note;
+          } catch {
+            $("bulkText").focus();
+            $("bulkText").select();
+            $("bulkNote").textContent = "자동 복사가 막혀서 명단을 선택해 뒀어요. Cmd+C로 복사하세요.";
+          }
+        };
+        $("copyList").addEventListener("click", () => copyText(picked().map(bulkLine).join("\n"), `${picked().length}명 생년월일을 복사했어요.`));
+        const sajuPost = async (extra, withPeople = true) => {
+          const r = await fetch("api/saju", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pin, ...(withPeople ? { people: picked() } : {}), ...extra }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.message ?? (r.status === 403 ? "PIN이 맞지 않아요." : `실패 (${r.status})`));
+          return j;
+        };
+        let made = null; // {prompt, template} for the people currently open
+        let shownTemplate = null; // the last template put in the box, to tell if it was edited
+        const getMade = async () => (made ??= await sajuPost({ action: "prompt" }));
+        async function fillTemplate(force) {
+          try {
+            const { template } = await getMade();
+            if (force || !$("resultText").value.trim()) $("resultText").value = shownTemplate = template;
+          } catch (e) {
+            genNote(e.message, true);
+          }
+        }
+        $("copyTemplate").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText($("resultText").value);
+            genNote("템플릿을 복사했어요.");
+          } catch {
+            $("resultText").focus();
+            $("resultText").select();
+            genNote("자동 복사가 막혀서 전체를 선택해 뒀어요. Cmd+C로 복사하세요.");
+          }
+        });
+        $("resetTemplate").addEventListener("click", () => {
+          if (arm($("resetTemplate"), "템플릿으로 비우기", "한 번 더 누르면 입력한 내용이 지워져요")) fillTemplate(true);
+        });
+        $("copyPrompt").addEventListener("click", async () => {
+          try {
+            const { prompt } = await getMade();
+            await copyText(prompt, `${picked().length}명 사주 프롬프트를 복사했어요. Claude에 붙여 넣고, 받은 JSON을 아래에 넣으세요.`);
+          } catch (e) {
+            $("bulkNote").textContent = e.message;
+          }
+        });
+
+        // ---- applying the JSON (replaces the deck's members, quiz and combos) ----
+        const genNote = (msg, err) => {
+          $("genNote").textContent = msg;
+          $("genNote").classList.toggle("err", !!err);
+        };
+        async function genState() {
+          try {
+            const r = await fetch("api/saju", { cache: "no-store" });
+            const g = r.ok ? await r.json() : null;
+            $("genState").textContent = g ? `슬라이드: ${g.members.length}명 사주 (${when(g.at)} 적용)` : "슬라이드: 예시 데이터";
+            $("genReset").hidden = !g;
+            $("reshuffle").hidden = !g;
+            applied = g;
+            $("memberBox").hidden = !g || $("apply").hidden;
+            if (g) fillMembers();
+          } catch {}
+        }
+        const arm = (btn, label, armed) => {
+          if (btn.dataset.armed === "1") {
+            btn.dataset.armed = "";
+            btn.textContent = label;
+            return true;
+          }
+          btn.dataset.armed = "1";
+          btn.textContent = armed;
+          setTimeout(() => {
+            btn.dataset.armed = "";
+            btn.textContent = label;
+          }, 4000);
+          return false;
+        };
+        $("applyBtn").addEventListener("click", async () => {
+          const text = $("resultText").value.trim();
+          if (!text) return genNote("Claude가 준 JSON을 먼저 붙여 넣어 주세요.", true);
+          if (!arm($("applyBtn"), "슬라이드에 적용", "한 번 더 누르면 슬라이드를 바꿔요")) return;
+          genNote("적용하는 중…");
+          try {
+            const j = await sajuPost({ result: text });
+            genNote(`${j.count}명 사주를 슬라이드에 넣었어요. 슬라이드를 새로고침하면 반영돼요.`);
+          } catch (e) {
+            genNote(`적용하지 못했어요: ${e.message}`, true);
+          }
+          genState();
+        });
+        // ---- the team-total reading: its own prompt and JSON, added on top of the applied saju ----
+        const teamNote = (msg, err) => {
+          $("teamNote").textContent = msg;
+          $("teamNote").classList.toggle("err", !!err);
+        };
+        let teamMade = null;
+        const getTeamMade = async () => (teamMade ??= await sajuPost({ action: "team-prompt" }));
+        $("copyTeamPrompt").addEventListener("click", async () => {
+          try {
+            const { prompt, template } = await getTeamMade();
+            if (!$("teamText").value.trim()) $("teamText").value = template;
+            try {
+              await navigator.clipboard.writeText(prompt);
+              teamNote("팀 해석 프롬프트를 복사했어요. Claude에 붙여 넣고, 받은 JSON을 위 칸에 넣으세요.");
+            } catch {
+              $("teamText").value = prompt;
+              $("teamText").focus();
+              $("teamText").select();
+              teamNote("자동 복사가 막혀서 프롬프트를 칸에 넣고 선택해 뒀어요. Cmd+C로 복사한 뒤 칸을 비우고 JSON을 넣으세요.");
+            }
+          } catch (e) {
+            teamNote(e.message, true);
+          }
+        });
+        $("applyTeam").addEventListener("click", async () => {
+          const text = $("teamText").value.trim();
+          if (!text) return teamNote("Claude가 준 JSON을 먼저 붙여 넣어 주세요.", true);
+          teamNote("적용하는 중…");
+          try {
+            await sajuPost({ team: text });
+            teamNote("팀 해석을 넣었어요. 슬라이드를 새로고침하면 반영돼요.");
+          } catch (e) {
+            teamNote(`적용하지 못했어요: ${e.message}`, true);
+          }
+        });
+
+        // ---- one person's reading, swapped on its own ----
+        let applied = null;
+        const memberNote = (msg, err) => {
+          $("memberNote").textContent = msg;
+          $("memberNote").classList.toggle("err", !!err);
+        };
+        // stored member -> the same shape the prompt asks Claude for
+        const asJson = (m) =>
+          JSON.stringify(
+            {
+              name: m.name, theme: m.theme, character: m.character, title: m.title, keywords: m.keywords, reason: m.reason,
+              imageAlt: m.imageAlt ?? "", nature: m.nature, clue: m.clue,
+              y2027: { fortune: m.y2027?.fortune, caution: m.y2027?.caution, luck: (m.y2027?.luck ?? []).map(({ key, label, score, text }) => ({ key, label, score, text })), flow: m.y2027?.flow },
+            },
+            null,
+            2,
+          );
+        const showMember = () => {
+          const m = applied?.members.find((x) => x.name === $("memberPick").value);
+          $("memberText").value = m ? asJson(m) : "";
+        };
+        function fillMembers() {
+          const keep = $("memberPick").value;
+          $("memberPick").innerHTML = applied.members.map((m) => `<option>${esc(m.name)}</option>`).join("");
+          if (applied.members.some((m) => m.name === keep)) $("memberPick").value = keep;
+          showMember();
+        }
+        $("memberPick").addEventListener("change", () => {
+          showMember();
+          memberNote("");
+        });
+        $("memberReload").addEventListener("click", () => {
+          showMember();
+          memberNote("지금 슬라이드에 들어간 값을 다시 불러왔어요.");
+        });
+        $("copyMemberPrompt").addEventListener("click", async () => {
+          const name = $("memberPick").value;
+          try {
+            const { prompt } = await sajuPost({ action: "member-prompt", name });
+            await navigator.clipboard.writeText(prompt);
+            memberNote(`${name} 프롬프트를 복사했어요. Claude에 붙여 넣고, 받은 JSON을 위 칸에 넣으세요.`);
+          } catch (e) {
+            memberNote(e.message || "복사하지 못했어요.", true);
+          }
+        });
+        $("applyMember").addEventListener("click", async () => {
+          const name = $("memberPick").value;
+          const text = $("memberText").value.trim();
+          if (!text) return memberNote("JSON을 먼저 넣어 주세요.", true);
+          memberNote("적용하는 중…");
+          try {
+            await sajuPost({ name, member: text });
+            memberNote(`${name}의 운세를 바꿨어요. 슬라이드를 새로고침하면 반영돼요.`);
+            await genState();
+          } catch (e) {
+            memberNote(`적용하지 못했어요: ${e.message}`, true);
+          }
+        });
+
+        $("reshuffle").addEventListener("click", async () => {
+          if (!arm($("reshuffle"), "사주 퀴즈만 다시 뽑기", "한 번 더 누르면 퀴즈를 새로 뽑아요")) return;
+          genNote("퀴즈를 다시 뽑는 중…");
+          try {
+            const j = await sajuPost({ reshuffle: true });
+            genNote(`퀴즈 ${j.count}문제(연습 1 포함)를 새로 뽑았어요. 사주 내용과 조합은 그대로예요. 슬라이드를 새로고침하면 반영돼요.`);
+          } catch (e) {
+            genNote(`다시 뽑지 못했어요: ${e.message}`, true);
+          }
+        });
+        $("genReset").addEventListener("click", async () => {
+          if (!arm($("genReset"), "예시 데이터로 되돌리기", "한 번 더 누르면 되돌려요")) return;
+          const r = await fetch("api/saju", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pin, reset: true }) });
+          genNote(r.ok ? "예시 데이터로 되돌렸어요." : "되돌리지 못했어요.", !r.ok);
+          genState();
+        });
+
+        load().then(genState);
+      })();
+    </script>
+  </body>
+</html>

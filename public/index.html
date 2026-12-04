@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>2027 운세 캐릭터 퀴즈</title>
+    <meta name="description" content="송년회용 퀴즈 슬라이드: 팀원 14명의 2027년 운세를 디즈니·픽사 캐릭터와 사지선다로 맞히는 퀴즈." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://api.fontshare.com/v2/css?f[]=sentient@300,400&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400&family=Noto+Sans+KR:wght@400&family=Noto+Serif+KR:wght@300;400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="viewport">
+      <main id="stage" aria-live="polite">
+        <noscript><p class="noscript">이 슬라이드는 자바스크립트가 켜져 있어야 넘어갑니다.</p></noscript>
+      </main>
+    </div>
+    <nav id="chrome" aria-label="슬라이드 조작">
+      <button id="prev" class="btn" aria-label="이전 슬라이드">이전</button>
+      <span class="pages">
+        <button id="counter" class="btn num" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="pageList" title="슬라이드 목록"></button>
+        <ol id="pageList" class="page-list" aria-label="슬라이드 목록" hidden></ol>
+      </span>
+      <button id="next" class="btn" aria-label="다음 슬라이드">다음</button>
+      <button id="fsBtn" class="btn" title="전체 화면 (F)">전체 화면</button>
+      <span id="keys"><kbd>←</kbd><kbd>→</kbd> 이동 <kbd>Space</kbd> 다음 <kbd>F</kbd> 전체 화면 <kbd>H</kbd> 점수판</span>
+    </nav>
+    <aside id="side" class="side" aria-label="점수와 채팅" hidden>
+      <div class="side-join"><div id="qr" aria-hidden="true"></div><div><b>휴대폰으로 참여</b><span id="joinUrl"></span></div></div>
+      <p id="sideQ" class="side-q"></p>
+      <section id="sideTally" class="side-tally" aria-label="방금 문제의 응답" hidden></section>
+      <section class="side-board"><h2>점수</h2><ol id="board"></ol></section>
+      <section class="side-chat"><h2>채팅</h2><ol id="sideChat"></ol></section>
+      <form id="pinForm" class="side-pin" hidden>
+        <label for="pin">진행자 PIN을 넣으면 슬라이드가 문제를 열고 채점합니다</label>
+        <div><input id="pin" autocomplete="off" autocapitalize="off" spellcheck="false" /><button class="btn" type="submit">확인</button></div>
+        <p id="pinNote" role="status"></p>
+      </form>
+      <div class="side-tools">
+        <button id="resetBtn" class="btn" type="button" hidden>점수 초기화</button>
+        <button id="closeBtn" class="btn" type="button" hidden>연결 끊기</button>
+      </div>
+      <p id="sideClosed" class="side-closed" role="status" hidden>모든 화면의 연결을 끊었어요. 지금은 서버 사용량이 없습니다.
+        <button id="resumeBtn" class="btn" type="button">다시 연결</button></p>
+      <p id="sideNet" class="side-net" role="status" hidden>연결이 끊겼어요. 다시 연결하는 중…</p>
+    </aside>
+    <div id="progress"><i></i></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="game.js"></script>
+    <script src="host.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

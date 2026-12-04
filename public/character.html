@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>캐릭터 사진</title>
+    <meta name="description" content="송년회 운세 퀴즈의 캐릭터 사진을 바꿉니다. 진행자 PIN이 필요합니다." />
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://api.fontshare.com/v2/css?f[]=sentient@300,400&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400&family=Noto+Sans+KR:wght@400&family=Noto+Serif+KR:wght@300;400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="play.css" />
+    <style>
+      #app { max-width: 1040px; }
+      .head { display: grid; gap: var(--space-2xs); }
+      .head p { margin: 0; }
+      .pinbox form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-xs); max-width: 360px; }
+      .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--space-md); }
+      .cell { display: grid; gap: var(--space-xs); align-content: start; }
+      .shot { position: relative; aspect-ratio: 3 / 2; max-width: 100%; background: var(--color-card); box-shadow: inset 0 0 0 1px var(--color-card-edge); border-radius: 2px; overflow: hidden; display: grid; place-items: center; color: var(--color-muted); font-size: var(--text-sm); }
+      .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+      .shot .need { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-2xs); padding: var(--space-sm); text-align: center; border: 1px dashed var(--color-rule); }
+      .shot .need b { font-weight: 400; color: var(--color-accent); }
+      .shot .need span { font-family: var(--font-display); font-size: var(--text-lg); color: var(--color-ink); }
+      .shot .need small { color: var(--color-muted); }
+      .shot img { z-index: 1; background: var(--color-card); }
+      .tag.want { color: var(--color-accent); }
+      .summary { color: var(--color-ink); }
+      .cell.drag .shot { box-shadow: inset 0 0 0 2px var(--color-accent); }
+      .cell.busy .shot { opacity: 0.55; }
+      .who { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-xs); }
+      .who b { font-family: var(--font-display); font-weight: var(--serif-small); font-size: var(--text-lg); color: var(--color-ink); }
+      .who span { font-size: var(--text-sm); color: var(--color-muted); }
+      .tag { font-size: var(--text-sm); color: var(--color-muted); }
+      .tag.new { color: var(--color-accent); }
+      .acts { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+      .acts .btn { min-height: 40px; display: inline-flex; align-items: center; }
+      .file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+      .acts label.btn:has(.file:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+      .cell .note.err { color: var(--color-error); }
+      dialog.crop { width: min(720px, calc(100vw - 32px)); max-width: none; padding: var(--space-md); border: var(--rule-hair) solid var(--color-ink); border-radius: 2px; background: var(--color-paper); color: var(--color-ink-2); }
+      dialog.crop::backdrop { background: color-mix(in oklab, var(--color-ink) 55%, transparent); }
+      .crop form { display: grid; gap: var(--space-sm); }
+      .crop h2 { margin: 0; font-family: var(--font-display); font-weight: var(--serif-small); font-size: var(--text-xl); color: var(--color-ink); }
+      .frame { position: relative; aspect-ratio: 3 / 2; width: 100%; overflow: hidden; background: var(--color-paper-3); cursor: grab; touch-action: none; user-select: none; border-radius: 2px; }
+      .frame.dragging { cursor: grabbing; }
+      .frame:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+      .frame img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
+      .frame .thirds { position: absolute; inset: 0; pointer-events: none; background:
+        linear-gradient(to right, transparent calc(33.333% - 0.5px), rgb(255 255 255 / 0.55) calc(33.333% - 0.5px), rgb(255 255 255 / 0.55) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgb(255 255 255 / 0.55) calc(66.666% - 0.5px), rgb(255 255 255 / 0.55) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px)),
+        linear-gradient(to bottom, transparent calc(33.333% - 0.5px), rgb(255 255 255 / 0.55) calc(33.333% - 0.5px), rgb(255 255 255 / 0.55) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgb(255 255 255 / 0.55) calc(66.666% - 0.5px), rgb(255 255 255 / 0.55) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px)); }
+      .frame .square { position: absolute; top: 0; bottom: 0; left: calc(50% - 33.333%); width: 66.666%; border-inline: 1px dashed rgb(255 255 255 / 0.9); pointer-events: none; }
+      .zoom { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
+      .zoom input { width: 100%; accent-color: var(--color-ink); }
+      .crop .row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); }
+    </style>
+  </head>
+  <body>
+    <main id="app">
+      <header class="head">
+        <h1>캐릭터 사진</h1>
+        <p class="note">카드를 골라 사진을 올리면 슬라이드의 그 자리가 바뀝니다. 사진은 캐릭터별로 저장되어 사주를 새로 넣어도 그대로 남고, 같은 캐릭터가 다시 나오면 자동으로 쓰여요.</p>
+      </header>
+      <section id="pinBox" class="pinbox" hidden>
+        <form id="pinForm">
+          <label class="visually-hidden" for="pin">진행자 PIN</label>
+          <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="진행자 PIN" required />
+          <button class="btn primary" type="submit">확인</button>
+        </form>
+        <p id="pinNote" class="note" role="status"></p>
+      </section>
+      <p id="summary" class="note summary" role="status"></p>
+      <ul id="grid" class="grid" aria-label="캐릭터 목록"></ul>
+    </main>
+    <dialog id="crop" class="crop" aria-labelledby="cropTitle">
+      <form method="dialog" id="cropForm">
+        <h2 id="cropTitle">사진 위치 맞추기</h2>
+        <p class="note">끌어서 옮기고, 아래 막대나 휠(두 손가락)로 확대해요. 점선 안쪽은 궁합 슬라이드의 정사각 썸네일에 나오는 부분이에요.</p>
+        <div id="frame" class="frame" tabindex="0" aria-label="자를 영역. 방향키로 옮기고 +, - 로 확대"><img id="cropImg" alt="" /><span class="thirds"></span><span class="square"></span></div>
+        <label class="zoom"><span>작게</span><input id="zoom" type="range" min="1" max="5" step="0.01" value="1" aria-label="확대" /><span>크게</span></label>
+        <div class="row">
+          <button class="btn" type="button" id="cropFit">처음 위치로</button>
+          <button class="btn" type="button" id="cropCancel">취소</button>
+          <button class="btn primary" type="submit" id="cropSave">이대로 저장</button>
+        </div>
+      </form>
+    </dialog>
+    <script>
+      (() => {
+        const KEY_PIN = "quiz-host-pin";
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+        const ls = {
+          get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+          set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+        };
+        let pin = ls.get(KEY_PIN);
+        let members = [];
+        let ver = {};
+        let fromSaju = false;
+
+        // pictures are kept per character name, so they survive a new saju
+        const uploaded = (m) => !!ver[m.character];
+        const src = (m) => (uploaded(m) ? `api/character?id=${encodeURIComponent(m.character)}&v=${ver[m.character]}` : m.image);
+        const memberOf = (cell) => members.find((x) => x.id === cell.dataset.id);
+        function render() {
+          $("pinBox").hidden = !!pin;
+          $("grid").innerHTML = members
+            .map(
+              (m) => `<li class="cell" data-id="${m.id}">
+                <div class="shot">${src(m) ? `<img src="${esc(src(m))}" alt="${esc(m.character)}" />` : ""}<div class="need"><b>사진 필요</b><span>${esc(m.character)}</span>${m.imageAlt ? `<small>추천: ${esc(m.imageAlt)}</small>` : ""}</div></div>
+                <div class="who"><b>${esc(m.character)}</b><span>${esc(m.name)}</span></div>
+                <span class="tag ${uploaded(m) ? "new" : src(m) ? "" : "want"}">${uploaded(m) ? `올린 사진 · ${new Date(ver[m.character]).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : src(m) ? "기본 사진" : "사진 필요"}</span>
+                <div class="acts">
+                  ${src(m) ? `<button class="btn" type="button" data-act="adjust" ${pin ? "" : "disabled"}>위치 조정</button>` : ""}
+                  <label class="btn" aria-disabled="${!pin}">사진 바꾸기<input class="file" type="file" accept="image/*" ${pin ? "" : "disabled"} /></label>
+                  ${uploaded(m) ? `<button class="btn" type="button" data-act="reset" ${pin ? "" : "disabled"}>${m.image ? "기본 사진으로" : "사진 지우기"}</button>` : ""}
+                </div>
+                <p class="note" role="status"></p>
+              </li>`,
+            )
+            .join("");
+          $("grid").querySelectorAll(".shot img").forEach((img) => img.addEventListener("error", () => img.remove(), { once: true }));
+          const need = members.filter((m) => !src(m)).length;
+          $("summary").textContent = `${fromSaju ? "새로 만든 사주" : "예시 데이터"} ${members.length}명 · ${need ? `사진이 필요한 캐릭터 ${need}명` : "모든 캐릭터에 사진이 있어요"}`;
+        }
+
+        const cellOf = (el) => el.closest(".cell");
+        const say = (cell, msg, err) => {
+          const n = cell.querySelector(".note");
+          n.textContent = msg;
+          n.classList.toggle("err", !!err);
+        };
+
+        // ---- crop editor: the slot is 3:2, so the picture is saved as a 1200x800 crop ----
+        const OUT_W = 1200, OUT_H = 800;
+        const cv = { img: null, w: 0, h: 0, z: 1, x: 0, y: 0, cell: null };
+        const frame = $("frame"), cimg = $("cropImg");
+        const box = () => frame.getBoundingClientRect();
+        const baseScale = () => {
+          const r = box();
+          return Math.max(r.width / cv.w, r.height / cv.h);
+        };
+        function clampPos() {
+          const r = box(), s = baseScale() * cv.z;
+          const mx = Math.max(0, (cv.w * s - r.width) / 2), my = Math.max(0, (cv.h * s - r.height) / 2);
+          cv.x = Math.min(mx, Math.max(-mx, cv.x));
+          cv.y = Math.min(my, Math.max(-my, cv.y));
+        }
+        function draw() {
+          clampPos();
+          const s = baseScale() * cv.z;
+          cimg.style.width = `${cv.w * s}px`;
+          cimg.style.height = `${cv.h * s}px`;
+          cimg.style.transform = `translate(calc(-50% + ${cv.x}px), calc(-50% + ${cv.y}px))`;
+          $("zoom").value = String(cv.z);
+        }
+        function zoomTo(z, cx = 0, cy = 0) {
+          // keep the point under (cx, cy), relative to the frame centre, in place
+          const nz = Math.min(5, Math.max(1, z));
+          const k = nz / cv.z;
+          cv.x = cx - (cx - cv.x) * k;
+          cv.y = cy - (cy - cv.y) * k;
+          cv.z = nz;
+          draw();
+        }
+        async function openCrop(cell, source) {
+          const url = typeof source === "string" ? source : URL.createObjectURL(source);
+          const img = new Image();
+          img.decoding = "async";
+          img.src = url;
+          try {
+            await img.decode();
+          } catch {
+            throw new Error("decode");
+          }
+          Object.assign(cv, { img, w: img.naturalWidth, h: img.naturalHeight, z: 1, x: 0, y: 0, cell });
+          cimg.src = url;
+          $("crop").showModal();
+          draw();
+          frame.focus();
+        }
+        function cropJpeg() {
+          const r = box(), s = baseScale() * cv.z, k = OUT_W / r.width;
+          const c = document.createElement("canvas");
+          c.width = OUT_W;
+          c.height = OUT_H;
+          const g = c.getContext("2d");
+          g.fillStyle = "#fff";
+          g.fillRect(0, 0, OUT_W, OUT_H);
+          g.imageSmoothingQuality = "high";
+          const dw = cv.w * s, dh = cv.h * s;
+          g.drawImage(cv.img, (r.width / 2 + cv.x - dw / 2) * k, (r.height / 2 + cv.y - dh / 2) * k, dw * k, dh * k);
+          for (const q of [0.88, 0.8, 0.7]) {
+            const u = c.toDataURL("image/jpeg", q);
+            if (u.length < 850000) return u.slice(u.indexOf(",") + 1);
+          }
+          throw new Error("too big");
+        }
+
+        const pointers = new Map();
+        let pinch = null;
+        frame.addEventListener("pointerdown", (e) => {
+          frame.setPointerCapture(e.pointerId);
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          frame.classList.add("dragging");
+          if (pointers.size === 2) {
+            const [a, b] = [...pointers.values()];
+            pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cv.z };
+          }
+        });
+        frame.addEventListener("pointermove", (e) => {
+          const prev = pointers.get(e.pointerId);
+          if (!prev) return;
+          const cur = { x: e.clientX, y: e.clientY };
+          pointers.set(e.pointerId, cur);
+          if (pointers.size === 2 && pinch) {
+            const [a, b] = [...pointers.values()];
+            const r = box();
+            zoomTo(pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d), (a.x + b.x) / 2 - r.left - r.width / 2, (a.y + b.y) / 2 - r.top - r.height / 2);
+          } else if (pointers.size === 1) {
+            cv.x += cur.x - prev.x;
+            cv.y += cur.y - prev.y;
+            draw();
+          }
+        });
+        const lift = (e) => {
+          pointers.delete(e.pointerId);
+          if (pointers.size < 2) pinch = null;
+          if (!pointers.size) frame.classList.remove("dragging");
+        };
+        frame.addEventListener("pointerup", lift);
+        frame.addEventListener("pointercancel", lift);
+        frame.addEventListener(
+          "wheel",
+          (e) => {
+            e.preventDefault();
+            const r = box();
+            zoomTo(cv.z * Math.exp(-e.deltaY * 0.0015), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+          },
+          { passive: false },
+        );
+        frame.addEventListener("keydown", (e) => {
+          const step = e.shiftKey ? 40 : 10;
+          const moves = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+          if (moves[e.key]) {
+            e.preventDefault();
+            cv.x += moves[e.key][0];
+            cv.y += moves[e.key][1];
+            draw();
+          } else if (e.key === "+" || e.key === "=") zoomTo(cv.z * 1.1);
+          else if (e.key === "-") zoomTo(cv.z / 1.1);
+        });
+        $("zoom").addEventListener("input", (e) => zoomTo(Number(e.target.value)));
+        $("cropFit").addEventListener("click", () => {
+          Object.assign(cv, { z: 1, x: 0, y: 0 });
+          draw();
+        });
+        $("cropCancel").addEventListener("click", () => $("crop").close());
+        $("crop").addEventListener("close", () => {
+          if (cimg.src.startsWith("blob:")) URL.revokeObjectURL(cimg.src);
+          cimg.removeAttribute("src");
+        });
+        addEventListener("resize", () => $("crop").open && draw());
+        $("cropForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const cell = cv.cell;
+          let jpeg;
+          try {
+            jpeg = cropJpeg();
+          } catch {
+            return say(cell, "사진을 자르지 못했어요.", true);
+          }
+          $("crop").close();
+          await save(cell, jpeg);
+        });
+
+        async function send(method, body) {
+          const r = await fetch("api/character", { method, headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, pin }) });
+          if (r.status === 403) {
+            pin = null;
+            ls.set(KEY_PIN, null);
+            render();
+            throw new Error("pin");
+          }
+          if (!r.ok) throw new Error(String(r.status));
+          return r.json();
+        }
+
+        async function save(cell, jpeg) {
+          cell.classList.add("busy");
+          say(cell, "올리는 중…");
+          try {
+            const m = memberOf(cell);
+            const { t } = await send("POST", { id: m.character, jpeg });
+            ver[m.character] = t;
+            render();
+            say($("grid").querySelector(`[data-id="${cell.dataset.id}"]`), "바꿨어요.");
+          } catch (e) {
+            if (e.message !== "pin") say(cell, "올리지 못했어요. 다시 시도해 주세요.", true);
+          } finally {
+            cell.classList.remove("busy");
+          }
+        }
+        async function upload(cell, file) {
+          if (!pin) return;
+          if (!file || !file.type.startsWith("image/")) return say(cell, "이미지 파일만 올릴 수 있어요.", true);
+          say(cell, "");
+          try {
+            await openCrop(cell, file);
+          } catch {
+            say(cell, "이 형식은 열 수 없어요. JPG나 PNG로 올려 주세요.", true);
+          }
+        }
+
+        $("grid").addEventListener("change", (e) => {
+          if (!e.target.classList.contains("file")) return;
+          upload(cellOf(e.target), e.target.files[0]);
+          e.target.value = "";
+        });
+        $("grid").addEventListener("click", async (e) => {
+          const adj = e.target.closest('[data-act="adjust"]');
+          if (adj && pin) {
+            const cell = cellOf(adj);
+            const m = memberOf(cell);
+            return openCrop(cell, src(m)).catch(() => say(cell, "사진을 열지 못했어요.", true));
+          }
+          const b = e.target.closest('[data-act="reset"]');
+          if (!b) return;
+          const cell = cellOf(b);
+          if (b.dataset.armed !== "1") {
+            b.dataset.armed = "1";
+            b.textContent = "한 번 더 누르면 되돌려요";
+            return;
+          }
+          try {
+            const m = memberOf(cell);
+            await send("POST", { id: m.character, remove: true });
+            delete ver[m.character];
+            render();
+          } catch (err) {
+            if (err.message !== "pin") say(cell, "되돌리지 못했어요.", true);
+          }
+        });
+        for (const type of ["dragenter", "dragover"])
+          $("grid").addEventListener(type, (e) => {
+            const cell = cellOf(e.target);
+            if (!cell || !pin) return;
+            e.preventDefault();
+            cell.classList.add("drag");
+          });
+        $("grid").addEventListener("dragleave", (e) => cellOf(e.target)?.classList.remove("drag"));
+        $("grid").addEventListener("drop", (e) => {
+          const cell = cellOf(e.target);
+          if (!cell || !pin) return;
+          e.preventDefault();
+          cell.classList.remove("drag");
+          upload(cell, e.dataTransfer.files[0]);
+        });
+
+        $("pinForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const value = $("pin").value.trim();
+          try {
+            const r = await fetch("api/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "check", pin: value }) });
+            if (!r.ok) throw new Error();
+            pin = value;
+            ls.set(KEY_PIN, pin);
+            render();
+          } catch {
+            $("pinNote").textContent = "PIN이 맞지 않아요.";
+          }
+        });
+
+        (async () => {
+          try {
+            members = (await (await fetch("data.json", { cache: "no-store" })).json()).members;
+            const g = await fetch("api/saju", { cache: "no-store" });
+            if (g.ok) {
+              const saju = await g.json();
+              const bundled = new Map(members.filter((m) => m.image).map((m) => [m.character, m.image]));
+              members = saju.members.map((m) => ({ ...m, image: m.image ?? bundled.get(m.character) ?? null }));
+              fromSaju = true;
+            }
+            ver = (await (await fetch("api/character", { cache: "no-store" })).json()).ver ?? {};
+          } catch {}
+          render();
+        })();
+      })();
+    </script>
+  </body>
+</html>

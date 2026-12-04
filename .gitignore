@@ -1,0 +1,11 @@
+# secrets and instance-specific keys (see README "보안과 개인정보")
+.host-pin
+.birthday-wrapped.json
+public/deck-secret.js
+public/birthday-key.json
+.env*
+# tooling
+.vercel/
+node_modules/
+.hallmark/
+.DS_Store
