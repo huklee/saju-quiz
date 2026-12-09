@@ -7,6 +7,7 @@
 //   GET    x-host-pin              {people: [{name, box, at}], key: wrappedPrivateKey}
 //   POST   {pin, setKey: {...}}    store the wrapped private key once
 //   DELETE x-host-pin, ?name=      remove one person
+import { redis } from "./_redis.js";
 import { checkPin, memoryCounter } from "./_pin.js";
 
 const MAX_PEOPLE = 300;
@@ -47,15 +48,7 @@ export async function handleBirthday({ method, body, pin, query = {} }, store, h
 }
 
 export function upstashBirthdayStore() {
-  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) throw new Error("Redis is not connected");
-  const call = async (cmd) => {
-    const r = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(cmd) });
-    const j = await r.json();
-    if (j.error) throw new Error(j.error);
-    return j.result;
-  };
+  const call = redis();
   const KEY = "birthday:people";
   return {
     put: (name, json) => call(["HSET", KEY, name, json]),

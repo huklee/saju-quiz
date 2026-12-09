@@ -9,3 +9,5 @@ public/birthday-key.json
 node_modules/
 .hallmark/
 .DS_Store
+# Kahoot exports hold real names
+docs/kahoot/

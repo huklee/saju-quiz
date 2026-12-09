@@ -1,5 +1,14 @@
 # Saju Quiz
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)
+![Vanilla JS](https://img.shields.io/badge/frontend-vanilla%20JS-F7DF1E?logo=javascript&logoColor=black)
+![Vercel](https://img.shields.io/badge/deploy-Vercel-000000?logo=vercel&logoColor=white)
+![Upstash Redis](https://img.shields.io/badge/storage-Upstash%20Redis-00E9A3?logo=upstash&logoColor=white)
+![UI: Korean](https://img.shields.io/badge/UI-Korean-lightgrey)
+
+![The title slide: 14 characters from the sample data](docs/screenshots/deck-title.jpg)
+
 A live, phone-based quiz for a team year-end party. Each teammate's **saju** (Korean four-pillars astrology, computed from their birth date) is matched to an animated-film character and a light-hearted fortune for 2027 (the year of the Red Sheep, 丁未). The host presents slides; everyone answers "whose saju is this?" on their phone, with live scoring.
 
 - No framework: static HTML/CSS/JS, a few Vercel functions (Node) and Upstash Redis.
@@ -14,8 +23,20 @@ A live, phone-based quiz for a team year-end party. Each teammate's **saju** (Ko
 - **Saju pipeline**: the server computes each person's pillars and five-element counts, then builds a prompt for Claude (or any LLM) plus a JSON template. Paste the answer back to apply it to the slides.
 - **Partial selection**: choose which people go into the prompt and the slides (at least 4).
 - **Presets**: save the applied result under a name, browse what each preset contains, and load it back.
-- **Fine-tuning**: replace one person's reading, add a team-wide element reading, or reshuffle the quiz without touching the content.
+- **Fine-tuning**: replace one person's reading, add a team-wide element reading, reshuffle the quiz without touching the content, or redraw only the choices. Choices never offer someone already revealed as an answer, and mix in members outside the quiz, so the last questions stay open.
 - **Character photos**: upload and crop a photo per character; it is reused whenever that character appears again.
+
+## Screenshots
+
+All screenshots use the bundled sample data: placeholder teammates (팀원 A to N) and made-up birth dates.
+
+| Answer slide | Team element total |
+| --- | --- |
+| ![Answer slide: the character card, the 2027 fortune and three luck gauges](docs/screenshots/deck-answer.jpg) | ![Team element total: radar chart, per-element bars and the team reading](docs/screenshots/deck-elements.jpg) |
+
+| Player phone (`/play`) | Host list (`/birthday-list`) |
+| --- | --- |
+| <img src="docs/screenshots/play-phone.jpg" alt="Player phone: the question card and answers 1 to 4" width="300"> | <img src="docs/screenshots/birthday-list.jpg" alt="Host list: decrypted sample birth dates and a preset preview" width="420"> |
 
 ## Screens
 
@@ -129,6 +150,7 @@ Everything (joins, opened questions, answers, reveals, chat, resets) is appended
 ```
 README.md
 LICENSE
+docs/screenshots/         README screenshots (sample data only)
 run.sh                    starts the local server (passes .host-pin as HOST_PIN)
 server.mjs                local Node server: static files + /api/* with in-memory stores
 prompts/saju-prompt.md    prompt for writing data.json-shaped saju JSON from scratch
@@ -151,6 +173,7 @@ public/                   deployed to Vercel as-is
     _birthday.js  birthday.js   encrypted birth dates
     _character.js character.js  character photos
     _pin.js                     host PIN check with lockout
+    _redis.js                   Upstash REST client shared by the functions
 ```
 
 Files starting with `_` hold the logic and take their storage as a parameter, so the Vercel functions (Upstash) and the local server (memory) share the same code.

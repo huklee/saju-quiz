@@ -1,17 +1,7 @@
 // Vercel function: /api/saju (see _saju.js)
 import { handleSaju } from "./_saju.js";
 import { upstashCounter } from "./_pin.js";
-
-function redis() {
-  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
-  return async (cmd) => {
-    const r = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(cmd) });
-    const j = await r.json();
-    if (j.error) throw new Error(j.error);
-    return j.result;
-  };
-}
+import { redis } from "./_redis.js";
 
 export default async function handler(req, res) {
   try {
