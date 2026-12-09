@@ -1,6 +1,7 @@
 // The game is one append-only log of events. Writers RPUSH one event; every
 // screen polls for the events after the last one it has and folds them
 // itself (see game.js). One Redis command per request either way.
+import { redis } from "./_redis.js";
 import { randomUUID } from "node:crypto";
 import { checkPin, memoryCounter } from "./_pin.js";
 
@@ -88,17 +89,8 @@ export async function handle({ method, query, body }, store, hostPin, counter = 
   return { status: 200, json: { ok: true, id: event.type === "join" ? event.id : undefined, length } };
 }
 
-/** Upstash Redis over its REST API (env vars come from the Vercel integration). */
 export function upstashStore() {
-  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) throw new Error("Redis is not connected");
-  const call = async (cmd) => {
-    const r = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(cmd) });
-    const j = await r.json();
-    if (j.error) throw new Error(j.error);
-    return j.result;
-  };
+  const call = redis();
   return {
     push: (json) => call(["RPUSH", KEY, json]),
     range: (from) => call(["LRANGE", KEY, String(from), "-1"]),

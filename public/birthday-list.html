@@ -117,6 +117,7 @@
           <div class="bar">
             <button id="genReset" class="btn" type="button" hidden>예시 데이터로 되돌리기</button>
             <button id="reshuffle" class="btn" type="button" hidden title="사주 내용은 그대로 두고 퀴즈 문제 순서와 보기만 새로 뽑아요">사주 퀴즈만 다시 뽑기</button>
+            <button id="rechoice" class="btn" type="button" hidden title="문제와 정답은 그대로 두고 보기만 새로 뽑아요">보기만 다시 뽑기</button>
             <button id="copyTemplate" class="btn" type="button">템플릿 복사</button>
             <button id="resetTemplate" class="btn" type="button">템플릿으로 비우기</button>
             <button id="applyBtn" class="btn primary" type="button">슬라이드에 적용</button>
@@ -466,6 +467,7 @@
             $("genState").textContent = g ? `슬라이드: ${g.members.length}명 사주 (${when(g.at)} 적용)` : "슬라이드: 예시 데이터";
             $("genReset").hidden = !g;
             $("reshuffle").hidden = !g;
+            $("rechoice").hidden = !g;
             applied = g;
             $("memberBox").hidden = !g || $("apply").hidden;
             if (g) fillMembers();
@@ -599,6 +601,15 @@
           try {
             const j = await sajuPost({ reshuffle: true });
             genNote(`퀴즈 ${j.count}문제(연습 1 포함)를 새로 뽑았어요. 사주 내용과 조합은 그대로예요. 슬라이드를 새로고침하면 반영돼요.`);
+          } catch (e) {
+            genNote(`다시 뽑지 못했어요: ${e.message}`, true);
+          }
+        });
+        $("rechoice").addEventListener("click", async () => {
+          if (!arm($("rechoice"), "보기만 다시 뽑기", "한 번 더 누르면 보기를 새로 뽑아요")) return;
+          try {
+            await sajuPost({ rechoice: true });
+            genNote("문제와 정답은 그대로 두고 보기만 새로 뽑았어요. 슬라이드를 새로고침하면 반영돼요.");
           } catch (e) {
             genNote(`다시 뽑지 못했어요: ${e.message}`, true);
           }

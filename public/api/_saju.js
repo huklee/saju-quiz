@@ -289,14 +289,38 @@ export function replaceMember(data, name, raw) {
 export function makeQuiz(members) {
   const order = shuffle(members.map((m) => m.id));
   const practice = order[0];
-  const main = order.slice(1, 10);
+  // stored in play order: the deck groups the questions by theme
+  const themeOf = Object.fromEntries(members.map((m) => [m.id, THEMES.indexOf(m.theme)]));
+  const main = order.slice(1, 10).sort((a, b) => themeOf[a] - themeOf[b]);
+  return { practice, main, choices: makeChoices(members, [practice, ...main]) };
+}
+
+/**
+ * Four choices per question, in play order. Everyone is the answer at most once, so someone already
+ * revealed as an answer is never offered again (that would make the later questions obvious); the
+ * wrong choices come from later answers plus one or two members outside the quiz, who never get
+ * ruled out. The answer's position is spread evenly over 1-4.
+ */
+export function makeChoices(members, ids) {
   const nameOf = Object.fromEntries(members.map((m) => [m.id, m.name]));
+  const outside = members.map((m) => m.id).filter((id) => !ids.includes(id));
+  const slots = [];
+  while (slots.length < ids.length) slots.push(...shuffle([0, 1, 2, 3]));
   const choices = {};
-  for (const id of [practice, ...main]) {
-    const others = shuffle(members.filter((m) => m.id !== id).map((m) => m.name)).slice(0, 3);
-    choices[id] = shuffle([nameOf[id], ...others]);
-  }
-  return { practice, main, choices };
+  ids.forEach((id, i) => {
+    const out = shuffle([...outside]);
+    const picks = [...out.splice(0, 1 + Math.floor(Math.random() * 2)), ...shuffle(ids.slice(i + 1))];
+    // short on later answers near the end: more outsiders, then (tiny team) anyone else
+    const spare = [...out, ...shuffle(members.map((m) => m.id).filter((x) => x !== id && !outside.includes(x)))];
+    while (picks.length < 3 && spare.length) {
+      const x = spare.shift();
+      if (!picks.includes(x)) picks.push(x);
+    }
+    const names = shuffle(picks.slice(0, 3)).map((x) => nameOf[x]);
+    names.splice(slots[i], 0, nameOf[id]);
+    choices[id] = names;
+  });
+  return choices;
 }
 
 /**
@@ -304,6 +328,7 @@ export function makeQuiz(members) {
  * POST {pin, people, result}             apply the JSON Claude gave back
  * POST {pin, name, member}               replace one person's reading (the rest stays)
  * POST {pin, reshuffle: true}            draw the quiz again from the applied members (the rest stays)
+ * POST {pin, rechoice: true}             draw only the choices again (questions and answers stay)
  * POST {pin, reset: true}                drop it, back to data.json
  * POST {pin, preset: "list"|"save"|"show"|"load"|"delete", name}   named snapshots of the applied data
  * GET                                    the applied data, or 404
@@ -357,6 +382,18 @@ export async function handleSaju({ method, body }, { store, presets, hostPin, co
     data.quizAt = Date.now();
     await store.put(JSON.stringify(data));
     return { status: 200, json: { ok: true, at: data.quizAt, count: 1 + data.quiz.main.length } };
+  }
+  if (b.rechoice === true) {
+    const cur = await store.get();
+    if (!cur) return { status: 400, json: { error: "none" } };
+    const data = JSON.parse(cur);
+    const { practice, main } = data.quiz;
+    const themeOf = Object.fromEntries(data.members.map((m) => [m.id, THEMES.indexOf(m.theme)]));
+    main.sort((a, b) => themeOf[a] - themeOf[b]);
+    data.quiz.choices = makeChoices(data.members, [practice, ...main]);
+    data.quizAt = Date.now();
+    await store.put(JSON.stringify(data));
+    return { status: 200, json: { ok: true, at: data.quizAt } };
   }
   if (b.member !== undefined) {
     const cur = await store.get();

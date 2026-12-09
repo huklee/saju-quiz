@@ -5,6 +5,7 @@
 //   GET ?id=<name>             the JPEG
 //   POST {pin, id, jpeg}       store one (base64 JPEG, cropped 1200x800 in the browser)
 //   POST {pin, id, remove: true}  delete it
+import { redis } from "./_redis.js";
 import { checkPin, memoryCounter } from "./_pin.js";
 
 const validId = (s) => typeof s === "string" && s.length >= 1 && s.length <= 40 && s === s.trim() && !/[\u0000-\u001f<>]/.test(s);
@@ -37,15 +38,7 @@ export async function handleCharacter({ method, query, body }, store, hostPin, c
 }
 
 export function upstashCharacterStore() {
-  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) throw new Error("Redis is not connected");
-  const call = async (cmd) => {
-    const r = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(cmd) });
-    const j = await r.json();
-    if (j.error) throw new Error(j.error);
-    return j.result;
-  };
+  const call = redis();
   return {
     get: (id) => call(["GET", `char:img:${id}`]),
     put: async (id, b64, t) => {
