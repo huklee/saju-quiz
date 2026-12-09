@@ -6,6 +6,9 @@
 ![Vercel](https://img.shields.io/badge/deploy-Vercel-000000?logo=vercel&logoColor=white)
 ![Upstash Redis](https://img.shields.io/badge/storage-Upstash%20Redis-00E9A3?logo=upstash&logoColor=white)
 ![UI: Korean](https://img.shields.io/badge/UI-Korean-lightgrey)
+[![Last commit](https://img.shields.io/github/last-commit/huklee/saju-quiz)](https://github.com/huklee/saju-quiz/commits/main)
+[![Top language](https://img.shields.io/github/languages/top/huklee/saju-quiz)](https://github.com/huklee/saju-quiz)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 
 ![The title slide: 14 characters from the sample data](docs/screenshots/deck-title.jpg)
 
@@ -25,6 +28,7 @@ A live, phone-based quiz for a team year-end party. Each teammate's **saju** (Ko
 - **Presets**: save the applied result under a name, browse what each preset contains, and load it back.
 - **Fine-tuning**: replace one person's reading, add a team-wide element reading, reshuffle the quiz without touching the content, or redraw only the choices. Choices never offer someone already revealed as an answer, and mix in members outside the quiz, so the last questions stay open.
 - **Character photos**: upload and crop a photo per character; it is reused whenever that character appears again.
+- **Anonymous mode**: a button on the title slide swaps every teammate's name for a random animal, everywhere (slides, choices, answers, phones), so the deck can be shown or shared without real names. The same animals stay across reloads.
 
 ## Screenshots
 
@@ -37,6 +41,12 @@ All screenshots use the bundled sample data: placeholder teammates (팀원 A to 
 | Player phone (`/play`) | Host list (`/birthday-list`) |
 | --- | --- |
 | <img src="docs/screenshots/play-phone.jpg" alt="Player phone: the question card and answers 1 to 4" width="300"> | <img src="docs/screenshots/birthday-list.jpg" alt="Host list: decrypted sample birth dates and a preset preview" width="420"> |
+
+With anonymous mode on, names become animals:
+
+| Question slide (anonymous) | Best project combos (anonymous) |
+| --- | --- |
+| ![Question slide in anonymous mode: the four choices are animal names](docs/screenshots/anon-question.jpg) | ![Best project combos in anonymous mode: every teammate shown as an animal](docs/screenshots/anon-combos.jpg) |
 
 ## Screens
 
